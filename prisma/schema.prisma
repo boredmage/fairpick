@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  groups       Group[]
+}
+
+model Group {
+  id          String   @id @default(cuid())
+  name        String
+  totalSlots  Int
+  pickingOpen Boolean  @default(false)
+  showMembers Boolean  @default(true)
+  adminId     String
+  admin       Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  members     Member[]
+  createdAt   DateTime @default(now())
+}
+
+model Member {
+  id           String    @id @default(cuid())
+  groupId      String
+  group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name         String
+  inviteToken  String    @unique
+  pickedNumber Int?
+  pickedAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([groupId, pickedNumber])
+}
