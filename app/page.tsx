@@ -4,7 +4,7 @@ export default function LandingPage() {
   return (
     <main className="min-h-screen flex flex-col bg-white text-neutral-900 overflow-hidden relative">
       {/* Subtle minimalist background pattern */}
-      <div 
+      <div
         className="absolute inset-0 pointer-events-none opacity-[0.03]"
         style={{
           backgroundImage: "radial-gradient(#000 1px, transparent 1px)",
@@ -19,9 +19,22 @@ export default function LandingPage() {
         </div>
         <Link
           href="/admin/login"
-          className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
+          className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors inline-flex items-center gap-2"
         >
-          Admin sign in →
+          <span>Admin sign in</span>
+          <svg
+            width={18}
+            height={18}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M0 0h24v24H0z" stroke="none" />
+            <path d="M5 12h14m-6 6 6-6m-6-6 6 6" />
+          </svg>
         </Link>
       </header>
 
@@ -30,14 +43,14 @@ export default function LandingPage() {
           <span className="w-2 h-2 rounded-full bg-neutral-900 animate-pulse" />
           Fair · Random · Provable
         </div>
-        
+
         <h1 className="text-5xl sm:text-7xl font-bold tracking-tight leading-[1.1] text-neutral-950">
           Provable random picking <br className="hidden sm:block" />
           <span className="text-neutral-400">
             for any group.
           </span>
         </h1>
-        
+
         <p className="mt-8 text-neutral-600 text-lg sm:text-xl leading-relaxed max-w-2xl font-medium">
           The admin adds members and starts a session. Each person draws a unique random number through a private link. No duplicates. No favouritism. No arguments.
         </p>

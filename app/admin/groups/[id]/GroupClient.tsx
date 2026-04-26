@@ -47,6 +47,8 @@ export function GroupClient({
     url: string;
   }>(null);
 
+  const [assignMemberState, setAssignMemberState] = useState<Member | null>(null);
+
   // Live refresh while picking is open so picks appear in real time
   useEffect(() => {
     if (!group.pickingOpen) return;
@@ -61,6 +63,11 @@ export function GroupClient({
     ? group.totalSlots
     : Math.max(members.length, group.totalSlots);
 
+  const availableNumbers = useMemo(() => {
+    const picked = new Set(members.map(m => m.pickedNumber).filter(n => n !== null));
+    return Array.from({ length: effectiveSlots }, (_, i) => i + 1).filter(n => !picked.has(n));
+  }, [effectiveSlots, members]);
+
   // Pause is only available while the session is live AND no one has picked.
   const canPause = group.pickingOpen && pickedCount === 0;
   const mustEnd = group.pickingOpen && pickedCount > 0;
@@ -72,8 +79,8 @@ export function GroupClient({
         detail: allPicked
           ? "All members have picked. End the session to reveal names."
           : canPause
-          ? "Members can draw now. You can pause safely — no picks yet."
-          : "Members are drawing. You can no longer pause — only end the session (which reveals names).",
+            ? "Members can draw now. You can pause safely — no picks yet."
+            : "Members are drawing. You can no longer pause — only end the session (which reveals names).",
         pill: allPicked ? ("pill-warn" as const) : ("pill-accent" as const),
       };
     }
@@ -302,8 +309,8 @@ export function GroupClient({
               {allPicked
                 ? "Every member has picked a number. End the session to reveal everyone's name to each other."
                 : canPause
-                ? "No one has drawn yet. You can safely pause the session — members will simply see the waiting screen again."
-                : "Members have started drawing. The session can no longer be paused, only ended. Ending reveals names to everyone."}
+                  ? "No one has drawn yet. You can safely pause the session — members will simply see the waiting screen again."
+                  : "Members have started drawing. The session can no longer be paused, only ended. Ending reveals names to everyone."}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {canPause && (
@@ -386,7 +393,7 @@ export function GroupClient({
             )}
           </>
         )}
-        
+
         <div className="mt-8 pt-6 border-t border-neutral-200">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -400,15 +407,13 @@ export function GroupClient({
               aria-checked={group.showMembers}
               onClick={toggleShowMembers}
               disabled={busy}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-                group.showMembers ? "bg-neutral-900" : "bg-neutral-200"
-              }`}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${group.showMembers ? "bg-neutral-900" : "bg-neutral-200"
+                }`}
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                  group.showMembers ? "translate-x-5" : "translate-x-0"
-                }`}
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${group.showMembers ? "translate-x-5" : "translate-x-0"
+                  }`}
               />
             </button>
           </div>
@@ -559,6 +564,16 @@ export function GroupClient({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {m.pickedNumber === null && group.pickingOpen && (
+                      <button
+                        onClick={() => setAssignMemberState(m)}
+                        className="btn-secondary"
+                        type="button"
+                        disabled={busy}
+                      >
+                        Assign turn
+                      </button>
+                    )}
                     <button
                       onClick={() => copy(m.name, url)}
                       className="btn-secondary"
@@ -566,13 +581,13 @@ export function GroupClient({
                     >
                       Copy link
                     </button>
-                    <button
+                    {/* <button
                       onClick={() => waShare(m.name, url)}
                       className="btn-secondary"
                       type="button"
                     >
                       WhatsApp
-                    </button>
+                    </button> */}
                     <button
                       onClick={() => removeMember(m)}
                       className="btn-ghost text-red-700"
@@ -584,7 +599,15 @@ export function GroupClient({
                           : undefined
                       }
                     >
-                      Remove
+                      <svg
+                        width={24}
+                        height={24}
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M0 0h24v24H0z" fill="none" />
+                        <path d="M20 6a1 1 0 0 1 .117 1.993L20 8h-.081L19 19a3 3 0 0 1-2.824 2.995L16 22H8c-1.598 0-2.904-1.249-2.992-2.75l-.005-.167L4.08 8H4a1 1 0 0 1-.117-1.993L4 6zm-10 4a1 1 0 0 0-1 1v6a1 1 0 0 0 2 0v-6a1 1 0 0 0-1-1m4 0a1 1 0 0 0-1 1v6a1 1 0 0 0 2 0v-6a1 1 0 0 0-1-1m0-8a2 2 0 0 1 2 2 1 1 0 0 1-1.993.117L14 4h-4l-.007.117A1 1 0 0 1 8 4a2 2 0 0 1 1.85-1.995L10 2z" />
+                      </svg>
                     </button>
                   </div>
                 </li>
@@ -624,6 +647,88 @@ export function GroupClient({
           onClose={() => setManualCopy(null)}
         />
       )}
+
+      {assignMemberState && (
+        <AssignModal
+          memberName={assignMemberState.name}
+          availableNumbers={availableNumbers}
+          onAssign={async (num) => {
+            setError(null);
+            setBusy(true);
+            const res = await fetch(`/api/admin/groups/${group.id}/members/${assignMemberState.id}`, {
+              method: "PATCH",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ number: num }),
+            });
+            setBusy(false);
+            if (!res.ok) {
+              const b = await res.json().catch(() => ({}));
+              setError(b.error || "Could not assign turn.");
+              toast.show(b.error || "Could not assign turn.", "err");
+              return;
+            }
+            toast.show(`${assignMemberState.name} assigned turn #${num}`, "ok");
+            setAssignMemberState(null);
+            router.refresh();
+          }}
+          onClose={() => setAssignMemberState(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function AssignModal({
+  memberName,
+  availableNumbers,
+  onAssign,
+  onClose,
+}: {
+  memberName: string;
+  availableNumbers: number[];
+  onAssign: (num: number) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [selected, setSelected] = useState<number>(availableNumbers[0] || 1);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit() {
+    setSubmitting(true);
+    await onAssign(selected);
+    setSubmitting(false);
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 backdrop-blur-sm p-0 sm:p-4"
+      role="dialog"
+      onClick={onClose}
+    >
+      <div
+        className="animate-modal w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-lg font-semibold tracking-tight">Assign turn</h3>
+        <p className="mt-1 text-sm text-neutral-600">
+          Select an available turn for <span className="font-semibold text-neutral-900">{memberName}</span>.
+        </p>
+        <select
+          className="input mt-4 w-full"
+          value={selected}
+          onChange={(e) => setSelected(Number(e.target.value))}
+          disabled={submitting || availableNumbers.length === 0}
+        >
+          {availableNumbers.map(n => <option key={n} value={n}>Turn #{n}</option>)}
+        </select>
+        <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+          <button className="btn-secondary" onClick={onClose} disabled={submitting}>
+            Cancel
+          </button>
+          <button className="btn-primary" onClick={submit} disabled={submitting || availableNumbers.length === 0}>
+            Assign
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
